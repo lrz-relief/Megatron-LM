@@ -1,0 +1,110 @@
+/data/lrz/Megatron-LM/megatron/core/transformer/transformer_config.py:1951: UserWarning: full scope is deprecated. Use empty cuda_graph_scope to capture the whole layer.
+  warnings.warn(
+============================================================
+  Demo 1: TransformerConfig 继承自 ModelParallelConfig
+============================================================
+
+  isinstance(TransformerConfig(...), ModelParallelConfig) = True
+
+  即使没有显式设置并行参数，TransformerConfig 依然拥有它们：
+    tensor_model_parallel_size  = 1  (默认值)
+    pipeline_model_parallel_size = 1  (默认值)
+
+============================================================
+  Demo 2: 小模型 (类似 GPT-2 Small)
+============================================================
+
+--- 并行配置 (ModelParallelConfig) ---
+  tensor_model_parallel_size:  1
+  pipeline_model_parallel_size:1
+  sequence_parallel:           False
+  context_parallel_size:       1
+  bf16:                        False
+  params_dtype:                torch.float32
+
+--- 模型结构 (TransformerConfig) ---
+  num_layers:                  2
+  hidden_size:                 64
+  num_attention_heads:         4
+  kv_channels:                 16
+  ffn_hidden_size:             256
+  normalization:               LayerNorm
+  gated_linear_unit:           False
+  activation_func:             <built-in function gelu>
+  apply_residual_connection_post_layernorm: False
+
+============================================================
+  Demo 3: LLaMA-7B 风格配置
+============================================================
+
+--- 并行配置 (ModelParallelConfig) ---
+  tensor_model_parallel_size:  1
+  pipeline_model_parallel_size:1
+  sequence_parallel:           False
+  context_parallel_size:       1
+  bf16:                        True
+  params_dtype:                torch.bfloat16
+
+--- 模型结构 (TransformerConfig) ---
+  num_layers:                  32
+  hidden_size:                 4096
+  num_attention_heads:         32
+  kv_channels:                 128
+  ffn_hidden_size:             11008
+  normalization:               RMSNorm
+  gated_linear_unit:           True
+  activation_func:             <built-in function gelu>
+  apply_residual_connection_post_layernorm: False
+
+============================================================
+  Demo 4: 大模型 + TP=4, PP=2
+============================================================
+
+--- 并行配置 (ModelParallelConfig) ---
+  tensor_model_parallel_size:  4
+  pipeline_model_parallel_size:2
+  sequence_parallel:           True
+  context_parallel_size:       1
+  bf16:                        True
+  params_dtype:                torch.bfloat16
+
+--- 模型结构 (TransformerConfig) ---
+  num_layers:                  96
+  hidden_size:                 12288
+  num_attention_heads:         96
+  kv_channels:                 128
+  ffn_hidden_size:             49152
+  normalization:               LayerNorm
+  gated_linear_unit:           False
+  activation_func:             <built-in function gelu>
+  apply_residual_connection_post_layernorm: False
+
+============================================================
+  Demo 5: 自动计算的字段
+============================================================
+
+  hidden_size=768, num_attention_heads=12
+  → kv_channels 自动计算为: 64  (= 768 / 12)
+
+  ffn_hidden_size=None 时自动计算为: 3072  (= 4 * 768)
+
+  Grouped Query Attention (GQA):
+    num_attention_heads=32 (Q heads)
+    num_query_groups=8 (KV groups)
+    → 每 4 个 Q head 共享一组 KV
+
+============================================================
+  Demo 6: Pre-Norm vs Post-Norm
+============================================================
+
+  Pre-Norm (默认，现代模型):
+    x = x + Attention(LayerNorm(x))
+    apply_residual_connection_post_layernorm = False
+
+  Post-Norm (原始 Transformer):
+    x = LayerNorm(x + Attention(x))
+    apply_residual_connection_post_layernorm = True
+
+============================================================
+  Step 1 Demo 完成！
+============================================================
